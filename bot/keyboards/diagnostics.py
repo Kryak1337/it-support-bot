@@ -1,7 +1,7 @@
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
 def get_diagnostic_keyboard():
-    keyboard = InlineKeyboardMarkup(
+    return InlineKeyboardMarkup(
         inline_keyboard=[
             [
                 InlineKeyboardButton(
@@ -20,8 +20,36 @@ def get_diagnostic_keyboard():
                     text="❓ Не понимаю, куда нажимать",
                     callback_data="diagnostic:help"
                 )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="🗑️ Отменить консультацию",
+                    callback_data="consultation:cancel"
+                )
             ]
         ]
     )
 
-    return keyboard
+def get_consultation_result_keyboard():
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="✅ Да, проблема решена",
+                    callback_data="consultation:solved"
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="❌ Нет, проблема осталась",
+                    callback_data="consultation:unresolved"
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="🗑️ Отменить консультацию",
+                    callback_data="consultation:cancel"
+                )
+            ]
+        ]
+    )

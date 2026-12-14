@@ -2,19 +2,26 @@ import asyncio
 import os
 
 from aiogram import Bot, Dispatcher, F
-from dotenv import load_dotenv
 from aiogram_sqlite_storage.sqlitestore import SQLStorage
-
 from aiogram.filters import Command, CommandStart
 from aiogram.types import Message, CallbackQuery
-from bot.keyboards.categories import get_categories_keyboard
 from aiogram.fsm.context import FSMContext
-from bot.states import ConsultationStates
+from dotenv import load_dotenv
 
-from bot.database.database import DB_PATH, init_db
-from bot.database.database import save_consultation
 from bot.services.diagnostics import DIAGNOSTIC_STEPS
-from bot.keyboards.diagnostics import get_diagnostic_keyboard
+from bot.database.database import DB_PATH, init_db
+from bot.database.database import (
+    save_consultation,
+    cancel_consultation,
+    finish_consultation
+)
+
+from bot.keyboards.diagnostics import (
+    get_diagnostic_keyboard,
+    get_consultation_result_keyboard
+)
+from bot.keyboards.categories import get_categories_keyboard
+from bot.states import ConsultationStates
 
 
 
@@ -56,9 +63,17 @@ async def main():
         )
 
     @dp.message(Command("cancel"))
-    async def cmd_cancel(message: Message):
+    async def cmd_cancel(message: Message, state: FSMContext):
+        data = await state.get_data()
+        consultation_id = data.get("consultation_id")
+
+        if consultation_id:
+            cancel_consultation(consultation_id)
+
+        await state.clear()
+
         await message.answer(
-            "Текущая консультация отменена.\n"
+            "Консультация отменена.\n"
             "Чтобы начать заново, отправь /start."
         )
 
@@ -159,11 +174,15 @@ async def main():
             await state.update_data(step_index=step_index)
             await state.set_state(ConsultationStates.consultation_ready)
 
+            await callback.message.edit_reply_markup(
+                reply_markup=None
+            )
+
             await callback.message.answer(
                 f"{response}\n\n"
-                "Мы проверили все доступные шаги.\n"
-                "Проблема ещё не решена? Напиши об этом, "
-                "и мы попробуем подобрать другой способ."
+                "Мы проверили все доступные шаги диагностики.\n\n"
+                "Удалось ли решить твою проблему?",
+                reply_markup=get_consultation_result_keyboard()
             )
             return
 
@@ -210,7 +229,62 @@ async def main():
             "дать полноценную консультацию.\n"
             "Текущий прогресс сохранён."
         )
-               
+    @dp.callback_query(F.data == "consultation:cancel")
+    async def process_consultation_cancel(
+        callback: CallbackQuery,
+        state: FSMContext
+    ):
+        data = await state.get_data()
+        consultation_id = data.get("consultation_id")
+
+        if consultation_id:
+            cancel_consultation(consultation_id)
+
+        await state.clear()
+        await callback.answer("Консультация отменена.")
+
+        await callback.message.edit_text(
+            "🗑️ Консультация отменена.\n\n"
+            "Чтобы начать заново, отправь /start."
+        )
+
+    @dp.callback_query(
+    ConsultationStates.consultation_ready,
+    F.data.in_({"consultation:solved", "consultation:unresolved"})
+    )
+    async def process_consultation_result(
+        callback: CallbackQuery,
+        state: FSMContext
+    ):
+        data = await state.get_data()
+        consultation_id = data.get("consultation_id")
+
+        if not consultation_id:
+            await callback.answer("Консультация не найдена.")
+            return
+
+        if callback.data == "consultation:solved":
+            status = "completed"
+            response = (
+                "🎉 Отлично! Рад, что проблема решена.\n\n"
+                "Консультация успешно завершена.\n"
+                "Чтобы начать новую, отправь /start."
+            )
+        else:
+            status = "unresolved"
+            response = (
+                "Понял. К сожалению, предложенные шаги не помогли.\n\n"
+                "Консультация завершена и сохранена в истории.\n"
+                "Чтобы начать новую, отправь /start."
+            )
+
+        finish_consultation(consultation_id, status)
+
+        await state.clear()
+        await callback.answer("Результат сохранён.")
+
+        await callback.message.edit_text(response)
+
 
     await bot.delete_webhook(drop_pending_updates=True)
 

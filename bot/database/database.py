@@ -46,3 +46,36 @@ def save_consultation(user_id, category, problem_description):
 
     finally:
         connection.close()
+def cancel_consultation(consultation_id):
+    connection = get_connection()
+    try:
+        connection.execute(
+            """
+            UPDATE consultations
+            SET status = 'cancelled',
+                finished_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND status = 'active'
+            """,
+            (consultation_id,)
+        )
+        connection.commit()
+    finally:
+        connection.close()
+def finish_consultation(consultation_id, status):
+    if status not in ("completed", "unresolved"):
+        raise ValueError("Недопустимый статус консультации")
+
+    connection = get_connection()
+    try:
+        connection.execute(
+            """
+            UPDATE consultations
+            SET status = ?,
+                finished_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND status = 'active'
+            """,
+            (status, consultation_id)
+        )
+        connection.commit()
+    finally:
+        connection.close()
