@@ -27,6 +27,7 @@ async def main():
             "Помогу разобраться с проблемами компьютера, "
             "Windows, интернета и программ."
         )
+
     @dp.message(Command("help"))
     async def cmd_help(message: Message):
         await message.answer(
@@ -38,7 +39,13 @@ async def main():
             "Используй /start для начала работы.\n"
             "Используй /cancel для отмены текущей консультации."
         )
-    
+
+    @dp.message(Command("cancel"))
+    async def cmd_cancel(message: Message):
+        await message.answer(
+            "Текущая консультация отменена.\n"
+            "Чтобы начать заново, отправь /start."
+        )
 
     await bot.delete_webhook(drop_pending_updates=True)
 
