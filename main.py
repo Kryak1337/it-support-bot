@@ -4,7 +4,7 @@ import os
 from aiogram import Bot, Dispatcher
 from dotenv import load_dotenv
 
-from aiogram.filters import CommandStart
+from aiogram.filters import Command, CommandStart
 from aiogram.types import Message
 
 
@@ -27,6 +27,18 @@ async def main():
             "Помогу разобраться с проблемами компьютера, "
             "Windows, интернета и программ."
         )
+    @dp.message(Command("help"))
+    async def cmd_help(message: Message):
+        await message.answer(
+            "Я IT-помощник. Помогу разобраться с проблемами:\n\n"
+            "• Компьютер и комплектующие\n"
+            "• Windows\n"
+            "• Интернет\n"
+            "• Программы и приложения\n\n"
+            "Используй /start для начала работы.\n"
+            "Используй /cancel для отмены текущей консультации."
+        )
+    
 
     await bot.delete_webhook(drop_pending_updates=True)
 
