@@ -78,7 +78,7 @@ aiogram Dispatcher (main.py)
 | started_at | Время создания |
 | finished_at | Время завершения; у активного обращения пустое |
 
-Функции init_db() создаёт таблицу, save_consultation() сохраняет обращение, cancel_consultation() устанавливает cancelled, а finish_consultation() принимает completed или unresolved. Обновляются только записи со статусом active.
+Функция init_db() создаёт таблицу, save_consultation() сохраняет обращение, cancel_consultation() устанавливает cancelled, а finish_consultation() принимает completed или unresolved. Обновляются только записи со статусом active.
 
 ## Жизненный цикл консультации
 
