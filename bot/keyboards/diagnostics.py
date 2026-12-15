@@ -23,12 +23,19 @@ def get_diagnostic_keyboard():
             ],
             [
                 InlineKeyboardButton(
+                    text="🏁 Завершить консультацию",
+                    callback_data="consultation:finish"
+                )
+            ],
+            [
+                InlineKeyboardButton(
                     text="🗑️ Отменить консультацию",
                     callback_data="consultation:cancel"
                 )
             ]
         ]
     )
+
 
 def get_consultation_result_keyboard():
     return InlineKeyboardMarkup(
