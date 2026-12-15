@@ -16,7 +16,8 @@ from bot.database.database import (
     init_db,
     save_consultation,
     cancel_consultation,
-    finish_consultation
+    finish_consultation,
+    get_statistics
 )
 
 from bot.keyboards.diagnostics import (
@@ -30,6 +31,7 @@ from bot.states import ConsultationStates
 load_dotenv()
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
+ADMIN_ID = os.getenv("ADMIN_ID", "").strip()
 
 async def get_ai_response(state: FSMContext, user_text: str):
     data = await state.get_data()
@@ -107,6 +109,25 @@ async def main():
             "Используй /start для начала работы.\n"
             "Используй /cancel для отмены текущей консультации."
         )
+    @dp.message(Command("stats"))
+    async def cmd_stats(message: Message):
+        if not ADMIN_ID or str(message.from_user.id) != ADMIN_ID:
+            await message.answer(
+                "Команда доступна только администратору."
+            )
+            return
+
+        stats = get_statistics()
+
+        await message.answer(
+            "📊 Статистика работы бота\n\n"
+            f"Всего обращений: {stats['total']}\n"
+            f"Успешно решено: {stats['completed']}\n"
+            f"Отменено: {stats['cancelled']}\n\n"
+            f"Процент успешных консультаций: "
+            f"{stats['success_rate']}%"
+        )
+
 
     @dp.message(Command("cancel"))
     async def cmd_cancel(message: Message, state: FSMContext):

@@ -3,11 +3,11 @@ import sqlite3
 
 DB_PATH = "bot/database/bot_data.db"
 
-
 def get_connection():
     connection = sqlite3.connect(DB_PATH)
     connection.row_factory = sqlite3.Row
     return connection
+
 def init_db():
     connection = get_connection()
 
@@ -25,6 +25,7 @@ def init_db():
 
     connection.commit()
     connection.close()
+
 def save_consultation(user_id, category, problem_description):
     connection = get_connection()
 
@@ -46,6 +47,7 @@ def save_consultation(user_id, category, problem_description):
 
     finally:
         connection.close()
+
 def cancel_consultation(consultation_id):
     connection = get_connection()
     try:
@@ -61,6 +63,7 @@ def cancel_consultation(consultation_id):
         connection.commit()
     finally:
         connection.close()
+
 def finish_consultation(consultation_id, status):
     if status not in ("completed", "unresolved"):
         raise ValueError("Недопустимый статус консультации")
@@ -79,3 +82,37 @@ def finish_consultation(consultation_id, status):
         connection.commit()
     finally:
         connection.close()
+
+def get_statistics():
+    connection = get_connection()
+
+    try:
+        row = connection.execute("""
+            SELECT
+                COUNT(*) AS total,
+                SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed,
+                SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled
+            FROM consultations
+        """).fetchone()
+
+        total = row["total"]
+        completed = row["completed"]
+        cancelled = row["cancelled"]
+
+        counted = total - cancelled
+
+        success_rate = (
+            round(completed / counted * 100, 1)
+            if counted > 0 else 0
+        )
+
+        return {
+            "total": total,
+            "completed": completed,
+            "cancelled": cancelled,
+            "success_rate": success_rate
+        }
+
+    finally:
+        connection.close()
+
