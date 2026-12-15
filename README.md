@@ -10,7 +10,7 @@ Telegram-бот для первичной диагностики проблем 
 - Кнопки обратной связи: подтвердить выполнение шага, сообщить о неудаче или запросить объяснение.
 - Дополнительные вопросы обычным текстом.
 - Завершение с фиксацией результата: решено, не решено или отменено.
-- Хранение состояний диалога в SQLite.
+- Административная команда /stats с агрегированной статистикой обращений.
 
 ## Технологии
 
@@ -21,7 +21,7 @@ Python · aiogram 3 · SQLite · aiogram-sqlite-storage · GigaChat API · HTTPX
 ~~~text
 .
 ├── bot/
-│   ├── database/database.py   # обращения в SQLite
+│   ├── database/database.py   # обращения и статистика в SQLite
 │   ├── keyboards/             # клавиатуры Telegram
 │   ├── services/
 │   │   ├── ai.py              # авторизация и запросы к GigaChat
@@ -51,10 +51,10 @@ Python · aiogram 3 · SQLite · aiogram-sqlite-storage · GigaChat API · HTTPX
    .\.venv\Scripts\Activate.ps1
    ~~~
 
-4. Установите зависимости: python -m pip install -r requirements.txt
-5. Создайте .env на основе .env.example и заполните BOT_TOKEN и GIGACHAT_CREDENTIALS.
+4. Установите зависимости: `python -m pip install -r requirements.txt`.
+5. Создайте .env на основе .env.example и заполните BOT_TOKEN и GIGACHAT_CREDENTIALS. Для команды администратора дополнительно задайте ADMIN_ID.
 6. Поместите доверенный сертификат в certs/russian_trusted_root_ca_pem.crt.
-7. Запустите: python main.py
+7. Запустите: `python main.py`.
 
 Подробности: [установка и настройка](docs/INSTALLATION.md).
 
@@ -67,7 +67,7 @@ Python · aiogram 3 · SQLite · aiogram-sqlite-storage · GigaChat API · HTTPX
 
 ## Данные и безопасность
 
-- .env содержит секреты и не должен попадать в Git; .env.example — только шаблон.
+- .env содержит секреты и настройки и не должен попадать в Git; .env.example — только шаблон.
 - Сертификаты и локальная база данных не хранятся в репозитории.
 - SQLite-файл bot/database/bot_data.db создаётся при запуске. В нём хранятся обращения и FSM-данные.
 - В обращениях сохраняются Telegram ID, категория, описание проблемы и временные отметки.
@@ -75,6 +75,8 @@ Python · aiogram 3 · SQLite · aiogram-sqlite-storage · GigaChat API · HTTPX
 
 ## Ограничения
 
+- Команда /stats проверяет Telegram ID отправителя по ADMIN_ID; без корректной настройки ADMIN_ID доступ к статистике закрыт.
+- Процент успешных консультаций рассчитывается без отменённых обращений.
 - Качество рекомендаций зависит от ответов внешней модели и доступности GigaChat API.
 - Системный промпт задаёт правила безопасной диагностики, но не гарантирует безошибочность ответов.
 - При ошибке GigaChat обращение сохраняется, но резервный статический сценарий не запускается.
